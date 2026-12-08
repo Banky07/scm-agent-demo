@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Supply Chain Agent: demo week</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&display=swap">
+<style>
+:root{--bg:#F2F4EF;--ink:#16231C;--mut:#5B6A61;--card:#fff;--line:#D5DBD1;--ac:#0B6E4F;--acx:#fff;--warn:#B7791F;--bad:#B3261E;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101814;--ink:#E6EEE8;--mut:#93A59A;--card:#18221C;--line:#2B3A31;--ac:#3FBF8F;--acx:#0c1510;--warn:#E2B04A;--bad:#F0766E}}
+:root[data-theme="dark"]{--bg:#101814;--ink:#E6EEE8;--mut:#93A59A;--card:#18221C;--line:#2B3A31;--ac:#3FBF8F;--acx:#0c1510;--warn:#E2B04A;--bad:#F0766E}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1,h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0}
+h1{font-size:clamp(28px,7vw,40px);line-height:1.1;letter-spacing:-.02em}
+.sub{color:var(--mut);margin:10px 0 18px;max-width:60ch}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+button{font:inherit;font-weight:600;border:1px solid var(--ac);background:var(--ac);color:var(--acx);padding:10px 16px;border-radius:8px;cursor:pointer;min-height:44px}
+button.ghost{background:transparent;color:var(--ac)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.step{border-left:3px solid var(--line);padding:0 0 22px 16px;margin-left:6px;position:relative}
+.step::before{content:"";position:absolute;left:-8px;top:4px;width:13px;height:13px;border-radius:50%;background:var(--bg);border:3px solid var(--line)}
+.step.on{border-color:var(--ac)}
+.step.on::before{background:var(--ac);border-color:var(--ac)}
+.when{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.step h2{font-size:21px;margin:2px 0 4px}
+.lock{color:var(--mut);font-size:14px}
+.body{margin-top:10px}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:460px}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-size:12px}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid currentColor}
+.ok{color:var(--ac)}.wa{color:var(--warn)}.bd{color:var(--bad)}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 8px;font-size:15px}
+.msg b{display:block}
+.po{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.po .r{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.po .a{display:flex;gap:8px;margin-top:8px;align-items:center}
+.po button{min-height:40px;padding:6px 14px}
+.st{font-size:14px;font-weight:700}
+label{display:block;font-size:14px;margin:0 0 10px}
+input[type=range]{width:100%;accent-color:var(--ac)}
+pre{white-space:pre-wrap;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 10px}
+.note{font-size:13px;color:var(--mut);margin-top:18px}
+.src{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-6px 0 18px;font-size:14px;color:var(--mut)}.src button{min-height:36px;padding:4px 12px}.src input{flex:1 1 220px;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:14px}.ask h2{font-size:21px;margin:0 0 10px}.ask{margin-top:8px}.src .live{color:var(--ac);font-weight:700}
+@media (prefers-reduced-motion:no-preference){.body{animation:in .25s ease-out}@keyframes in{from{opacity:0}to{opacity:1}}}
+</style>
+</head>
+<body>
+<main>
+<h1>One agent. One working week.</h1>
+<p class="sub">A demo of a supply chain agent for a Lagos FMCG distributor. It reads stock, flags risk, drafts purchase orders and writes the report. You approve every order.</p>
+<div class="bar">
+<button id="next">Run Monday</button>
+<button id="all" class="ghost">Run the full week</button>
+<button id="reset" class="ghost">Reset</button>
+</div>
+<div class="src"><span id="srcl">Sample data</span></div>
+<div class="src"><input id="url" type="url" placeholder="Paste your Google Sheet link" aria-label="Google Sheet link"><button id="live" class="ghost">Load from Google Sheet</button></div>
+<div id="steps"></div>
+<section class="ask"><h2>Ask the agent</h2><div class="src"><input id="q" maxlength="300" placeholder="e.g. What if the Apapa delay gets worse?" aria-label="Question for the agent"><button id="askb">Ask</button></div><pre id="ans" hidden></pre></section>
+<p class="note">Stock comes from your sheet, or the sample data. Currency and weather are live and labelled Measured. Port delay is your own input, and permits are not tracked yet.</p>
+</main>
+<script>
+var N=function(x){return "\u20A6"+Math.round(x).toLocaleString("en-NG")};
+var items=[
+{n:"Palm oil 25L",u:"drums",oh:60,d:6,lt:5,p:48000,s:"Ibadan mill",imp:0},
+{n:"PET bottles 50cl",u:"bales",oh:30,d:5,lt:4,p:38000,s:"Lagos moulder",imp:0},
+{n:"Sachet film roll",u:"rolls",oh:18,d:3,lt:35,p:95000,s:"Shenzhen",imp:1},
+{n:"Sugar 50kg",u:"bags",oh:210,d:25,lt:3,p:62000,s:"Apapa refinery",imp:0},
+{n:"Tomato paste base",u:"drums",oh:20,d:4,lt:28,p:210000,s:"Turkey",imp:1},
+{n:"Carton boxes",u:"bundles",oh:40,d:4,lt:6,p:21000,s:"Agbara",imp:0}
+];
+var BUF=3,TOP=14;
+var S={step:0,fx:4,po:{},sig:null,port:0,fxSet:false};
+var days=[
+["Mon","08:00","Stock check","Reads stock and works out days of cover for each item."],
+["Tue","09:00","Low-stock alerts","Flags what will run out before a new order can arrive."],
+["Wed","09:00","Purchase order drafts","Drafts orders for the flagged items. Nothing is sent until you approve."],
+["Thu","09:00","Supplier risk","Checks live currency and weather data, plus your port buffer."],
+["Fri","16:00","Weekly report","Writes the summary and sends it to you."]
+];
+function cover(i){return i.oh/i.d}
+function status(i){var c=cover(i);return c<elt(i)?"bd":c<elt(i)+BUF?"wa":"ok"}
+function low(){return items.filter(function(i){return status(i)!=="ok"})}
+function qty(i){return Math.ceil(i.d*(elt(i)+TOP)-i.oh)}
+function price(i){return i.p*(i.imp?1+S.fx/100:1)}
+function poTotal(i){return qty(i)*price(i)}
+var lbl={ok:"OK",wa:"Watch",bd:"Critical"};
+function stock(){
+var r=items.map(function(i){return "<tr><td>"+i.n+"</td><td class=n>"+i.oh+" "+i.u+"</td><td class=n>"+i.d+"/day</td><td class=n>"+cover(i).toFixed(1)+" days</td><td class=n>"+elt(i)+" days"+(elt(i)!==i.lt?" <span class=wa>(+"+(elt(i)-i.lt)+")</span>":"")+"</td><td><span class='tag "+status(i)+"'>"+lbl[status(i)]+"</span></td></tr>"}).join("");
+return "<div class=tw><table><tr><th>Item<th class=n>On hand<th class=n>Use<th class=n>Cover<th class=n>Lead time<th>Status</tr>"+r+"</table></div>";
+}
+function alerts(){
+return low().map(function(i){var c=status(i)==="bd";
+return "<p class=msg><b class='"+status(i)+"'>"+(c?"Critical: ":"Watch: ")+i.n+"</b>"+cover(i).toFixed(1)+" days of cover left. "+(c?"New stock takes "+elt(i)+" days to arrive, so you will run out first.":"Lead time is "+elt(i)+" days, which leaves under "+BUF+" days of margin.")+"</p>"}).join("");
+}
+function pos(){
+return low().map(function(i){var k=i.n,s=S.po[k]||"pending";
+var cl=s==="approved"?"ok":s==="rejected"?"bd":"wa";
+return "<div class=po><div class=r><b>"+i.n+"</b><span class='st "+cl+"'>"+s[0].toUpperCase()+s.slice(1)+"</span></div>"+
+"<div style='font-size:14px;color:var(--mut)'>"+qty(i)+" "+i.u+" from "+i.s+" at "+N(price(i))+" each</div>"+
+"<div class=r style='margin-top:4px'><span>Order value</span><b>"+N(poTotal(i))+"</b></div>"+
+"<div class=a><button data-a='approved' data-k='"+k+"'>Approve</button><button class=ghost data-a='rejected' data-k='"+k+"'>Reject</button>"+(s==="approved"?"<button class=ghost data-sup='"+items.indexOf(i)+"'>Draft supplier message</button>":"")+"</div><div id='sm"+items.indexOf(i)+"'></div></div>"}).join("");
+}
+function sigLines(){var g=S.sig,o=[];if(!g||g.error)return o;var f=g.fx;
+if(f&&f.status==="measured")o.push("Naira at "+N(f.ngnPerUsd)+" per US dollar on "+f.asOf+(f.changePct!=null?", "+(f.changePct>=0?"up ":"down ")+Math.abs(f.changePct)+"% in 7 days":"")+" (Measured). Import cost increase applied: "+S.fx+"%");
+(g.weather||[]).forEach(function(w){if(w.status==="measured")o.push("Weather, "+w.supplier+" ("+w.place+"): heaviest rain "+w.maxRainMm+" mm in 3 days"+(w.delayDays?", lead time +"+w.delayDays+" day"+(w.delayDays>1?"s":""):", no delay added")+" (Measured)")});
+o.push("Port buffer for imports: "+S.port+" days (Your input; port delays are not measured)");return o}
+function risks(){var g=S.sig,h="",tm=function(t){try{return new Date(t).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})}catch(e){return ""}};
+var imp=low().filter(function(i){return i.imp});var extra=imp.reduce(function(a,i){return a+qty(i)*i.p*S.fx/100},0);
+h+="<label>Naira weakness applied to import orders: <b>"+S.fx+"%</b><input type=range id=fx min=0 max=15 step=1 value="+S.fx+" aria-label='Naira weakness in percent'></label>";
+if(!g)h+="<p class=msg><b class=wa>Live data</b>Loading currency and weather...</p>";
+else if(g.error)h+="<p class=msg><b class=bd>Live data</b>Could not be reached, so nothing below is estimated. Check your connection and reload.</p>";
+else{var f=g.fx;
+if(f&&f.status==="measured")h+="<p class=msg><b class='"+(f.changePct>2?"wa":"ok")+"'>Currency (Measured)</b>"+N(f.ngnPerUsd)+" per US dollar on "+f.asOf+(f.changePct!=null?", "+(f.changePct>=0?"up ":"down ")+Math.abs(f.changePct)+"% over 7 days. ":". ")+"At the applied "+S.fx+"%, import orders cost "+N(extra)+" more. Drag the slider to test a what-if.</p>";
+else h+="<p class=msg><b class=bd>Currency</b>Rate unavailable right now. The slider is a what-if only.</p>";
+(g.weather||[]).forEach(function(w){var c=w.status==="measured"?(w.risk==="high"?"bd":w.risk==="watch"?"wa":"ok"):"wa",t;
+if(w.status==="measured")t=w.supplier+" ("+w.place+"): heaviest rain "+w.maxRainMm+" mm in the next 3 days. "+(w.delayDays?"Adding "+w.delayDays+" day"+(w.delayDays>1?"s":"")+" to this supplier's lead time.":"No delay added.");
+else if(w.status==="no_location")t="No location known for "+w.supplier+", so no weather check. Add a City column to your sheet to fix this.";
+else t="Forecast unavailable for "+w.supplier+" right now.";
+h+="<p class=msg><b class='"+c+"'>Weather"+(w.status==="measured"?" (Measured)":"")+"</b>"+t+"</p>"});
+h+="<p class=when>Live data fetched at "+tm(g.generatedAt)+"</p>"}
+h+="<label style='margin-top:10px'>Port buffer for imports: <b>"+S.port+" days</b><input type=range id=pb min=0 max=14 step=1 value="+S.port+" aria-label='Port buffer in days'></label><p class=msg><b class=wa>Port (Your input)</b>Port delay is not measured yet. This buffer is your own number, for example from your clearing agent. It lengthens import lead times everywhere above.</p>";
+return h}
+function report(){
+var l=low(),ap=l.filter(function(i){return S.po[i.n]==="approved"}),pe=l.filter(function(i){return !S.po[i.n]}),
+tot=ap.reduce(function(a,i){return a+poTotal(i)},0),cr=l.filter(function(i){return status(i)==="bd"});
+var t="WEEKLY SUPPLY CHAIN REPORT\n\n"+
+"Items tracked: "+items.length+"\nNeeding action: "+l.length+" ("+cr.length+" critical)\n"+
+"Orders approved: "+ap.length+" worth "+N(tot)+"\nOrders awaiting your decision: "+pe.length+"\n\n"+
+"RISKS\n"+(sigLines().map(function(x){return "- "+x}).join("\n")||"- No live signals loaded")+"\n\n"+
+"NEXT WEEK\n"+(pe.length?"- Decide on "+pe.map(function(i){return i.n}).join(", ")+"\n":"- No orders waiting\n")+"- Re-check the lead-time adjustments before sending orders";
+return "<pre id=rep>"+t+"</pre><button class=ghost id=copy>Copy report</button> <button id=airep>Write with AI</button><span id=aist class=when style=\"margin-left:8px\"></span>";
+}
+var fns=[stock,alerts,pos,risks,report];
+function draw(){
+var h="";
+days.forEach(function(d,k){var on=k<S.step;
+h+="<section class='step"+(on?" on":"")+"'><div class=when>"+d[0]+" "+d[1]+"</div><h2>"+d[2]+"</h2>"+
+(on?"<div class=body id=b"+k+">"+fns[k]()+"</div>":"<div class=lock>"+d[3]+"</div>")+"</section>"});
+document.getElementById("steps").innerHTML=h;
+var nx=document.getElementById("next");
+nx.disabled=S.step>=5;nx.textContent=S.step>=5?"Week complete":"Run "+days[S.step][0]+"day".replace("day","");
+if(S.step<5)nx.textContent="Run "+["Monday","Tuesday","Wednesday","Thursday","Friday"][S.step];
+}
+function soft(){ // refresh dependent panels without replaying
+[2,3,4].forEach(function(k){var e=document.getElementById("b"+k);if(e&&k!==2)e.innerHTML=fns[k]()});
+}
+document.getElementById("next").onclick=function(){if(S.step<5){S.step++;draw()}};
+document.getElementById("all").onclick=function(){S={step:0,fx:S.fx,po:{},sig:S.sig,port:S.port,fxSet:S.fxSet};draw();var k=0;(function go(){if(k<5){S.step=++k;draw();setTimeout(go,700)}})()};
+document.getElementById("reset").onclick=function(){S={step:0,fx:S.fx,po:{},sig:S.sig,port:S.port,fxSet:S.fxSet};draw()};
+document.getElementById("steps").addEventListener("click",function(e){
+var t=e.target;
+if(t.id==="airep")run(t,"report",{},function(x,err,p){if(err){document.getElementById("aist").textContent=x;return}document.getElementById("rep").textContent=x;document.getElementById("aist").textContent="Written by "+p});
+if(t.dataset&&t.dataset.sup!==undefined)run(t,"supplier",{item:items[+t.dataset.sup].n},function(x,err,p){var o=document.getElementById("sm"+t.dataset.sup);o.innerHTML=err?"<p class=msg>"+esc(x)+"</p>":"<pre>"+esc(x)+"</pre><div class=when>Written by "+esc(p)+"</div>"});
+if(t.dataset&&t.dataset.k){S.po[t.dataset.k]=t.dataset.a;var y=window.scrollY;draw();window.scrollTo(0,y)}
+if(t.id==="copy"){var x=document.getElementById("rep").textContent;try{navigator.clipboard.writeText(x);t.textContent="Copied"}catch(err){t.textContent="Select the text to copy"}}
+});
+document.getElementById("steps").addEventListener("input",function(e){
+if(e.target.id==="fx"){S.fx=+e.target.value;var y=window.scrollY;var v=e.target.value;draw();var f=document.getElementById("fx");if(f){f.focus()}window.scrollTo(0,y)}
+if(e.target.id==="pb"){S.port=+e.target.value;var y2=window.scrollY;draw();var p2=document.getElementById("pb");if(p2){p2.focus()}window.scrollTo(0,y2)}
+});
+var FILE="1B_iPeBUlbanOBSYKp755EUCOTD368yNdH4g7cxoGZFk";
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function setSrc(t,live){var e=document.getElementById("srcl");e.textContent=t;e.className=live?"live":""}
+function dec(p){var s=null;if(typeof p==="string")s=p;else if(p&&typeof p==="object"){s=p.content||p.data||p.text||p.base64Content||null;if(s&&typeof s!=="string")s=null}
+if(!s)return null;var t=s.trim();
+if(/^[A-Za-z0-9+\/=\s]+$/.test(t)&&t.indexOf(",")<0){try{return decodeURIComponent(escape(atob(t.replace(/\s/g,""))))}catch(e){}}
+return s}
+function parse(t){var rows=[],r=[],c="",q=0;for(var i=0;i<t.length;i++){var ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=0}else c+=ch}else if(ch=='"')q=1;else if(ch==","){r.push(c);c=""}else if(ch=="\n"||ch=="\r"){if(ch=="\r"&&t[i+1]=="\n")i++;r.push(c);rows.push(r);r=[];c=""}else c+=ch}if(c!==""||r.length){r.push(c);rows.push(r)}return rows}
+function toItems(rows){var out=[];rows.slice(1).forEach(function(r){if(!r[0]||r[2]===""||r[3]===""||r[4]==="")return;var N2=function(x){return +String(x).replace(/[^0-9.\-]/g,"")},oh=N2(r[2]),d=N2(r[3]),lt=N2(r[4]),p=N2(r[5]);
+if(isFinite(oh)&&oh>=0&&d>0&&lt>0&&p>0)out.push({n:esc(r[0]),u:esc(r[1]||"units"),oh:oh,d:d,lt:lt,p:p,s:esc(r[6]||""),imp:/^y/i.test(r[7]||"")?1:0,c:esc(r[8]||"")})});return out}
+var KEY="scm-sheet-url";
+function csvUrl(u){var m=u.match(/\/spreadsheets\/d\/([\w-]+)/);if(!m)return null;if(/\/d\/e\//.test(u))return u;return "https://docs.google.com/spreadsheets/d/"+m[1]+"/gviz/tq?tqx=out:csv"}
+async function loadLive(){var inp=document.getElementById("url"),b=document.getElementById("live"),raw=inp.value.trim(),u=csvUrl(raw);
+if(!u){setSrc("Paste your Google Sheet link first. Showing sample data.",0);return}
+try{localStorage.setItem(KEY,raw)}catch(e){}
+b.disabled=true;setSrc("Reading your Google Sheet...",0);
+try{var r=await fetch(u,{cache:"no-store"});if(!r.ok)throw {code:"http "+r.status};
+var list=toItems(parse(await r.text()));if(!list.length)throw {code:"empty"};
+items=list;S={step:0,fx:S.fx,po:{},sig:null,port:S.port,fxSet:S.fxSet};loadSignals();draw();setSrc("Live from your Google Sheet, read at "+new Date().toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"}),1);b.textContent="Refresh from Google Sheet"}
+catch(e){var c=e&&e.code;setSrc((c==="empty"?"The sheet had no readable rows. Check the headers and that the link is shared as Anyone with the link can view.":"Could not read the sheet ("+(c||"network or access error")+"). Check that it is shared as Anyone with the link can view.")+" Showing sample data.",0)}
+b.disabled=false}
+try{document.getElementById("url").value=localStorage.getItem(KEY)||""}catch(e){}
+function payload(){return {items:items.map(function(i){return {name:i.n,unit:i.u,onHand:i.oh,dailyUse:i.d,leadDays:elt(i),coverDays:+cover(i).toFixed(1),status:lbl[status(i)],supplier:i.s,imported:!!i.imp}}),orders:low().map(function(i){return {item:i.n,qty:qty(i),unit:i.u,unitPriceNGN:Math.round(price(i)),totalNGN:Math.round(poTotal(i)),supplier:i.s,decision:S.po[i.n]||"pending"}}),nairaWeakensPct:S.fx,signals:sigLines()}}
+async function ai(task,extra){var r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({task:task,data:payload()},extra||{}))});var j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||"The AI service did not respond ("+r.status+").");return j}
+async function run(btn,task,extra,show){var old=btn.textContent;btn.disabled=true;btn.textContent="Thinking...";try{var j=await ai(task,extra);show(j.text,false,j.provider)}catch(e){show(e.message,true)}btn.disabled=false;btn.textContent=old}
+document.getElementById("askb").onclick=function(){var q=document.getElementById("q").value.trim();if(!q)return;run(this,"ask",{question:q},function(x,err,p){var a=document.getElementById("ans");a.hidden=false;a.textContent=err?x:x+"\n\n(Written by "+p+")"})};
+function wxDelay(i){var w=S.sig&&S.sig.weather;if(!w)return 0;for(var k=0;k<w.length;k++)if(w[k].supplier===i.s)return w[k].delayDays||0;return 0}
+function elt(i){return i.lt+wxDelay(i)+(i.imp?S.port:0)}
+function loadSignals(){var seen={},loc=[];items.forEach(function(i){if(!seen[i.s]){seen[i.s]=1;loc.push({s:i.s,c:i.c||""})}});
+fetch("/api/signals?loc="+encodeURIComponent(JSON.stringify(loc.slice(0,8)))).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(g){S.sig=g;var f=g.fx;if(!S.fxSet&&f&&f.status==="measured"&&f.changePct!=null){S.fx=Math.min(15,Math.max(0,Math.round(f.changePct)));S.fxSet=true}draw()}).catch(function(){S.sig={error:1};draw()})}
+document.getElementById("live").onclick=loadLive;
+loadSignals();
+draw();
+</script>
+</body>
+</html>
