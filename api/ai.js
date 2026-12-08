@@ -55,7 +55,7 @@ async function callProvider(p, user) {
     const j = await r.json();
     const text = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
     if (!text) throw new Error(p.name + " empty");
-    return text.trim();
+    return text.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
   } finally { clearTimeout(timer); }
 }
 
