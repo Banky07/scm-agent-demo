@@ -49,9 +49,10 @@ label{display:block;font-size:14px;margin:0 0 10px}
 input[type=range]{width:100%;accent-color:var(--ac)}
 pre{white-space:pre-wrap;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 10px}
 .note{font-size:13px;color:var(--mut);margin-top:18px}
-.src{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-6px 0 18px;font-size:14px;color:var(--mut)}.src button{min-height:36px;padding:4px 12px}.src input{flex:1 1 220px;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:14px}.ask h2{font-size:21px;margin:0 0 10px}.ask{margin-top:8px}.src .live{color:var(--ac);font-weight:700}
+.src{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-6px 0 18px;font-size:14px;color:var(--mut)}.src button{min-height:36px;padding:4px 12px}.src input{flex:1 1 220px;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:14px}.po-set{margin:0 0 18px;font-size:14px}.po-set summary{cursor:pointer;color:var(--ac);font-weight:600;min-height:32px}.po-set .g{display:grid;gap:8px;margin-top:8px}.po-set input{width:100%;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:14px}.po-set input[type=color]{width:56px;padding:2px}.ask h2{font-size:21px;margin:0 0 10px}.ask{margin-top:8px}.src .live{color:var(--ac);font-weight:700}
 @media (prefers-reduced-motion:no-preference){.body{animation:in .25s ease-out}@keyframes in{from{opacity:0}to{opacity:1}}}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 <main>
@@ -64,6 +65,7 @@ pre{white-space:pre-wrap;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;ba
 </div>
 <div class="src"><span id="srcl">Sample data</span></div>
 <div class="src"><input id="url" type="url" placeholder="Paste your Google Sheet link" aria-label="Google Sheet link"><button id="live" class="ghost">Load from Google Sheet</button></div>
+<details class="po-set"><summary>Your company details on the PO</summary><div class="g"><input id="pco" aria-label="Company name" placeholder="Company name"><input id="pad" aria-label="Address" placeholder="Address"><input id="pby" aria-label="Authorised by" placeholder="Authorised by (name or title)"><label style="margin:0">Brand colour <input id="pcl" type="color" aria-label="Brand colour"></label></div></details>
 <div id="steps"></div>
 <section class="ask"><h2>Ask the agent</h2><div class="src"><input id="q" maxlength="300" placeholder="e.g. What if the Apapa delay gets worse?" aria-label="Question for the agent"><button id="askb">Ask</button></div><pre id="ans" hidden></pre></section>
 <p class="note">Stock comes from your sheet, or the sample data. Currency and weather are live and labelled Measured. Port delay is your own input, and permits are not tracked yet.</p>
@@ -108,7 +110,7 @@ var cl=s==="approved"?"ok":s==="rejected"?"bd":"wa";
 return "<div class=po><div class=r><b>"+i.n+"</b><span class='st "+cl+"'>"+s[0].toUpperCase()+s.slice(1)+"</span></div>"+
 "<div style='font-size:14px;color:var(--mut)'>"+qty(i)+" "+i.u+" from "+i.s+" at "+N(price(i))+" each</div>"+
 "<div class=r style='margin-top:4px'><span>Order value</span><b>"+N(poTotal(i))+"</b></div>"+
-"<div class=a><button data-a='approved' data-k='"+k+"'>Approve</button><button class=ghost data-a='rejected' data-k='"+k+"'>Reject</button>"+(s==="approved"?"<button class=ghost data-sup='"+items.indexOf(i)+"'>Draft supplier message</button>":"")+"</div><div id='sm"+items.indexOf(i)+"'></div></div>"}).join("");
+"<div class=a><button data-a='approved' data-k='"+k+"'>Approve</button><button class=ghost data-a='rejected' data-k='"+k+"'>Reject</button>"+(s==="approved"?"<button class=ghost data-sup='"+items.indexOf(i)+"'>Draft supplier message</button><button class=ghost data-pdf='"+items.indexOf(i)+"'>Download PO (PDF)</button>":"")+"</div><div id='sm"+items.indexOf(i)+"'></div></div>"}).join("");
 }
 function sigLines(){var g=S.sig,o=[];if(!g||g.error)return o;var f=g.fx;
 if(f&&f.status==="measured")o.push("Naira at "+N(f.ngnPerUsd)+" per US dollar on "+f.asOf+(f.changePct!=null?", "+(f.changePct>=0?"up ":"down ")+Math.abs(f.changePct)+"% in 7 days":"")+" (Measured). Import cost increase applied: "+S.fx+"%");
@@ -138,7 +140,7 @@ var t="WEEKLY SUPPLY CHAIN REPORT\n\n"+
 "Orders approved: "+ap.length+" worth "+N(tot)+"\nOrders awaiting your decision: "+pe.length+"\n\n"+
 "RISKS\n"+(sigLines().map(function(x){return "- "+x}).join("\n")||"- No live signals loaded")+"\n\n"+
 "NEXT WEEK\n"+(pe.length?"- Decide on "+pe.map(function(i){return i.n}).join(", ")+"\n":"- No orders waiting\n")+"- Re-check the lead-time adjustments before sending orders";
-return "<pre id=rep>"+t+"</pre><button class=ghost id=copy>Copy report</button> <button id=airep>Write with AI</button><span id=aist class=when style=\"margin-left:8px\"></span>";
+return "<pre id=rep>"+t+"</pre><button class=ghost id=copy>Copy report</button> <button class=ghost id=pdfall"+(ap.length?"":" disabled")+">Download all POs (PDF)</button> <button id=airep>Write with AI</button><span id=aist class=when style=\"margin-left:8px\"></span>";
 }
 var fns=[stock,alerts,pos,risks,report];
 function draw(){
@@ -161,6 +163,8 @@ document.getElementById("steps").addEventListener("click",function(e){
 var t=e.target;
 if(t.id==="airep")run(t,"report",{},function(x,err,p){if(err){document.getElementById("aist").textContent=x;return}document.getElementById("rep").textContent=x;document.getElementById("aist").textContent="Written by "+p});
 if(t.dataset&&t.dataset.sup!==undefined)run(t,"supplier",{item:items[+t.dataset.sup].n},function(x,err,p){var o=document.getElementById("sm"+t.dataset.sup);o.innerHTML=err?"<p class=msg>"+esc(x)+"</p>":"<pre>"+esc(x)+"</pre><div class=when>Written by "+esc(p)+"</div>"});
+if(t.dataset&&t.dataset.pdf!==undefined){var it=items[+t.dataset.pdf];dl([[it.s,approvedBySupplier()[it.s]]],poNo(it.s)+".pdf",t)}
+if(t.id==="pdfall"){var ag=approvedBySupplier(),gs=Object.keys(ag).map(function(k){return [k,ag[k]]});if(gs.length)dl(gs,"Purchase-orders-"+ymd()+".pdf",t)}
 if(t.dataset&&t.dataset.k){S.po[t.dataset.k]=t.dataset.a;var y=window.scrollY;draw();window.scrollTo(0,y)}
 if(t.id==="copy"){var x=document.getElementById("rep").textContent;try{navigator.clipboard.writeText(x);t.textContent="Copied"}catch(err){t.textContent="Select the text to copy"}}
 });
@@ -198,6 +202,41 @@ function wxDelay(i){var w=S.sig&&S.sig.weather;if(!w)return 0;for(var k=0;k<w.le
 function elt(i){return i.lt+wxDelay(i)+(i.imp?S.port:0)}
 function loadSignals(){var seen={},loc=[];items.forEach(function(i){if(!seen[i.s]){seen[i.s]=1;loc.push({s:i.s,c:i.c||""})}});
 fetch("/api/signals?loc="+encodeURIComponent(JSON.stringify(loc.slice(0,8)))).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(g){S.sig=g;var f=g.fx;if(!S.fxSet&&f&&f.status==="measured"&&f.changePct!=null){S.fx=Math.min(15,Math.max(0,Math.round(f.changePct)));S.fxSet=true}draw()}).catch(function(){S.sig={error:1};draw()})}
+var PK="scm-po-settings";
+function poSet(){var d={co:"Olori Foods & Home Care Ltd",ad:"12 Industrial Avenue, Ikeja, Lagos",by:"Procurement Manager",cl:"#0B6E4F"};try{var v=JSON.parse(localStorage.getItem(PK)||"{}");for(var k in v)if(v[k])d[k]=v[k]}catch(e){}return d}
+function un(s){return String(s).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,"&")}
+function hex(h){var m=/^#?([0-9a-f]{6})$/i.exec(h||"");var n=parseInt(m?m[1]:"0B6E4F",16);return [n>>16&255,n>>8&255,n&255]}
+function num(x){return Math.round(x).toLocaleString("en-NG")}
+function dmy(d){return d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}
+function ymd(){return new Date().toISOString().slice(0,10).replace(/-/g,"")}
+function poNo(sup){S.pn=S.pn||{};if(!S.pn[sup]){var q=1000;try{q=+localStorage.getItem("scm-po-seq")||1000}catch(e){}q++;try{localStorage.setItem("scm-po-seq",q)}catch(e){}S.pn[sup]="PO-"+ymd()+"-"+q}return S.pn[sup]}
+function approvedBySupplier(){var g={};low().forEach(function(i){if(S.po[i.n]==="approved"){(g[i.s]=g[i.s]||[]).push(i)}});return g}
+function drawPO(doc,sup,lines,P){var W=210,M=15,y,c=hex(P.cl),now=new Date(),mx=Math.max.apply(null,lines.map(elt)),due=new Date(now.getTime()+mx*864e5);
+doc.setFillColor(c[0],c[1],c[2]);doc.rect(0,0,W,34,"F");
+doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(17);doc.text(un(P.co),M,16);
+doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text(un(P.ad),M,23);
+doc.setFont("helvetica","bold");doc.setFontSize(21);doc.text("PURCHASE ORDER",W-M,17,{align:"right"});
+doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text(poNo(sup),W-M,24,{align:"right"});
+y=46;doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(110,110,110);doc.text("SUPPLIER",M,y);doc.text("ORDER DETAILS",115,y);
+doc.setTextColor(30,30,30);doc.setFontSize(12);doc.text(un(sup),M,y+7);
+doc.setFont("helvetica","normal");doc.setFontSize(10);if(lines[0].c)doc.text(un(lines[0].c),M,y+13);
+doc.text("Date: "+dmy(now),115,y+7);doc.text("Requested delivery: "+dmy(due),115,y+13);doc.text("Deliver to: "+un(P.co),115,y+19);
+y=78;doc.setFillColor(c[0],c[1],c[2]);doc.rect(M,y,W-2*M,8,"F");
+doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(9);
+doc.text("#",M+2,y+5.5);doc.text("Item",M+12,y+5.5);doc.text("Qty",112,y+5.5,{align:"right"});doc.text("Unit",116,y+5.5);doc.text("Price (NGN)",158,y+5.5,{align:"right"});doc.text("Total (NGN)",W-M-2,y+5.5,{align:"right"});
+doc.setTextColor(30,30,30);doc.setFont("helvetica","normal");doc.setFontSize(10);y+=8;var sub=0;
+lines.forEach(function(i,k){var t=poTotal(i);sub+=t;if(k%2===1){doc.setFillColor(243,245,242);doc.rect(M,y,W-2*M,9,"F")}
+doc.text(String(k+1),M+2,y+6);doc.text(un(i.n),M+12,y+6);doc.text(String(qty(i)),112,y+6,{align:"right"});doc.text(un(i.u),116,y+6);doc.text(num(price(i)),158,y+6,{align:"right"});doc.text(num(t),W-M-2,y+6,{align:"right"});y+=9});
+doc.setDrawColor(200,200,200);doc.line(M,y,W-M,y);y+=9;
+doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text("Order total (NGN)",140,y,{align:"right"});doc.text(num(sub),W-M-2,y,{align:"right"});
+y+=14;doc.setFontSize(9);doc.setTextColor(110,110,110);doc.text("TERMS",M,y);doc.setFont("helvetica","normal");doc.setTextColor(60,60,60);
+["Prices are in Nigerian naira and exclude VAT unless stated.","Please confirm quantity, price and delivery date within 24 hours of receiving this order.","Goods must match the agreed specification. Quote this PO number on all invoices and delivery notes."].forEach(function(t,k){doc.text(t,M,y+6+k*5)});
+y+=32;doc.setDrawColor(120,120,120);doc.line(M,y,M+60,y);doc.line(115,y,175,y);doc.setTextColor(90,90,90);
+doc.text("Authorised by: "+un(P.by),M,y+5);doc.text("Supplier acknowledgement",115,y+5);
+doc.setFontSize(8);doc.text("Generated by Supply Chain Agent. Approved by the buyer on "+dmy(now)+".",M,287)}
+function makePO(groups){var J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;var doc=new J({unit:"mm",format:"a4"}),P=poSet();groups.forEach(function(g,k){if(k)doc.addPage();drawPO(doc,g[0],g[1],P)});return doc}
+function dl(groups,name,btn){var d=makePO(groups);if(!d){btn.textContent="PDF tool did not load";return}d.save(name)}
+(function(){var m={pco:"co",pad:"ad",pby:"by",pcl:"cl"},P=poSet();Object.keys(m).forEach(function(id){var e=document.getElementById(id);e.value=P[m[id]];e.addEventListener("input",function(){var o={};Object.keys(m).forEach(function(i2){o[m[i2]]=document.getElementById(i2).value});try{localStorage.setItem(PK,JSON.stringify(o))}catch(x){}})})})();
 document.getElementById("live").onclick=loadLive;
 loadSignals();
 draw();
