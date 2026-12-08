@@ -7,10 +7,19 @@ function limited(ip) {
   a.push(now); hits.set(ip, a); return false;
 }
 
+// Preferred models, tried in order. If the first is not available to your key, the function
+// asks the provider which models you can use and picks the first match. You can also pin a
+// model with GROQ_MODEL or NVIDIA_MODEL in Vercel.
+const PREFER = {
+  Groq: ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "llama-3.1-8b-instant"],
+  NVIDIA: ["meta/llama-3.3-70b-instruct", "nvidia/llama-3.3-nemotron-super-49b-v1.5", "meta/llama-3.1-70b-instruct", "meta/llama-3.1-8b-instruct"],
+};
+const picked = new Map();
+
 function providers() {
   const list = [
-    { name: "Groq", key: process.env.GROQ_API_KEY, url: "https://api.groq.com/openai/v1/chat/completions", model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile" },
-    { name: "NVIDIA", key: process.env.NVIDIA_API_KEY, url: "https://integrate.api.nvidia.com/v1/chat/completions", model: process.env.NVIDIA_MODEL || "meta/llama-3.3-70b-instruct" },
+    { name: "Groq", key: process.env.GROQ_API_KEY, base: "https://api.groq.com/openai/v1", pin: process.env.GROQ_MODEL },
+    { name: "NVIDIA", key: process.env.NVIDIA_API_KEY, base: "https://integrate.api.nvidia.com/v1", pin: process.env.NVIDIA_MODEL },
   ].filter((p) => p.key);
   const first = (process.env.AI_PROVIDER || "").toLowerCase();
   list.sort((a, b) => (b.name.toLowerCase() === first) - (a.name.toLowerCase() === first));
@@ -36,27 +45,58 @@ function prompt(task, body) {
   return null;
 }
 
-async function callProvider(p, user) {
+async function timed(url, opts, ms) {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 20000);
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try { return await fetch(url, { ...opts, signal: ctl.signal }); }
+  finally { clearTimeout(timer); }
+}
+
+function reason(text) {
   try {
-    const r = await fetch(p.url, {
-      method: "POST",
-      signal: ctl.signal,
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + p.key },
-      body: JSON.stringify({
-        model: p.model,
-        temperature: 0.3,
-        max_tokens: 600,
-        messages: [{ role: "system", content: SYSTEM }, { role: "user", content: user }],
-      }),
-    });
-    if (!r.ok) throw new Error(p.name + " " + r.status);
-    const j = await r.json();
-    const text = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-    if (!text) throw new Error(p.name + " empty");
-    return text.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
-  } finally { clearTimeout(timer); }
+    const j = JSON.parse(text);
+    return String((j.error && (j.error.message || j.error)) || j.message || j.detail || text).slice(0, 160);
+  } catch (e) { return String(text).slice(0, 160); }
+}
+
+async function discover(p) {
+  const r = await timed(p.base + "/models", { headers: { Authorization: "Bearer " + p.key } }, 10000);
+  if (!r.ok) throw new Error(`${p.name} model list ${r.status}: ${reason(await r.text())}`);
+  const ids = ((await r.json()).data || []).map((m) => m.id);
+  const hit = PREFER[p.name].find((id) => ids.includes(id));
+  if (!hit) throw new Error(`${p.name}: none of the preferred models are available to this key`);
+  picked.set(p.name, hit);
+  return hit;
+}
+
+async function chat(p, model, user) {
+  const r = await timed(p.base + "/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + p.key },
+    body: JSON.stringify({
+      model, temperature: 0.3, max_tokens: 600,
+      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: user }],
+    }),
+  }, 20000);
+  if (!r.ok) {
+    const msg = reason(await r.text());
+    const e = new Error(`${p.name} ${r.status}: ${msg}`);
+    e.modelProblem = r.status === 404 || (r.status === 400 && /model/i.test(msg));
+    throw e;
+  }
+  const j = await r.json();
+  const text = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+  if (!text) throw new Error(`${p.name}: empty answer`);
+  return text.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+}
+
+async function callProvider(p, user) {
+  const model = p.pin || picked.get(p.name) || PREFER[p.name][0];
+  try { return await chat(p, model, user); }
+  catch (e) {
+    if (!e.modelProblem || p.pin) throw e;
+    return await chat(p, await discover(p), user); // first choice unavailable: find one that works
+  }
 }
 
 module.exports = async function handler(req, res) {
@@ -69,9 +109,10 @@ module.exports = async function handler(req, res) {
   if (!user) return res.status(400).json({ error: "Invalid request." });
   const list = providers();
   if (!list.length) return res.status(503).json({ error: "No AI key is configured on the server." });
+  const errors = [];
   for (const p of list) {
     try { return res.status(200).json({ text: await callProvider(p, user), provider: p.name }); }
-    catch (e) { console.error("provider failed:", e.message); }
+    catch (e) { errors.push(e.message); console.error("provider failed:", e.message); }
   }
-  return res.status(502).json({ error: "The AI providers are busy. Try again in a moment." });
+  return res.status(502).json({ error: "The AI providers did not answer.", detail: errors.join(" | ") });
 };
