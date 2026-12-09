@@ -83,7 +83,14 @@ async function weatherFor(item) {
   }
 }
 
+// Pilot gate: set SCM_PILOT_ENDS (YYYY-MM-DD) in a customer's Vercel project to switch off live data and AI after that day.
+function pilotEnded() {
+  const e = process.env.SCM_PILOT_ENDS || "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(e) && Date.now() > Date.parse(e + "T23:59:59Z");
+}
+
 module.exports = async function handler(req, res) {
+  if (pilotEnded()) return res.status(403).json({ error: "This pilot has ended." });
   if (req.method !== "GET") return res.status(405).json({ error: "Use GET." });
   let loc = [];
   try { loc = JSON.parse(req.query.loc || "[]"); } catch (e) { return res.status(400).json({ error: "Invalid request." }); }
