@@ -99,7 +99,14 @@ async function callProvider(p, user) {
   }
 }
 
+// Pilot gate: set SCM_PILOT_ENDS (YYYY-MM-DD) in a customer's Vercel project to switch off live data and AI after that day.
+function pilotEnded() {
+  const e = process.env.SCM_PILOT_ENDS || "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(e) && Date.now() > Date.parse(e + "T23:59:59Z");
+}
+
 module.exports = async function handler(req, res) {
+  if (pilotEnded()) return res.status(403).json({ error: "This pilot has ended. Message Banky on WhatsApp to continue." });
   if (req.method !== "POST") return res.status(405).json({ error: "Use POST." });
   const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
   if (limited(ip)) return res.status(429).json({ error: "Too many requests. Please wait a few minutes." });
