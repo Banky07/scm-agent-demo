@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Supply Chain Agent: demo week</title>
+<title>ReorderDesk: demo week</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&display=swap">
 <style>
 :root{--bg:#F2F4EF;--ink:#16231C;--mut:#5B6A61;--card:#fff;--line:#D5DBD1;--ac:#0B6E4F;--acx:#fff;--warn:#B7791F;--bad:#B3261E;
@@ -49,7 +49,7 @@ label{display:block;font-size:14px;margin:0 0 10px}
 input[type=range]{width:100%;accent-color:var(--ac)}
 pre{white-space:pre-wrap;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 10px}
 .note{font-size:13px;color:var(--mut);margin-top:18px}
-.src{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-6px 0 18px;font-size:14px;color:var(--mut)}.src button{min-height:36px;padding:4px 12px}.src input{flex:1 1 220px;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:14px}.po-set{margin:0 0 18px;font-size:14px}.po-set summary{cursor:pointer;color:var(--ac);font-weight:600;min-height:32px}.po-set .g{display:grid;gap:8px;margin-top:8px}.po-set input{width:100%;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:14px}.po-set input[type=color]{width:56px;padding:2px}.pilotbar{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:14px;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}.pilotbar a{color:var(--ac);font-weight:700}.gate{position:fixed;inset:0;background:var(--bg);z-index:50;display:grid;place-items:center;padding:24px;text-align:center}.gate[hidden],.pilotbar[hidden]{display:none}.gate div{max-width:420px}.gate h2{font-size:28px;margin-bottom:10px}.gate a{display:inline-block;margin-top:16px;background:var(--ac);color:var(--acx);padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:700}.ask h2{font-size:21px;margin:0 0 10px}.ask{margin-top:8px}.src .live{color:var(--ac);font-weight:700}
+.src{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-6px 0 18px;font-size:14px;color:var(--mut)}.src button{min-height:36px;padding:4px 12px}.src input{flex:1 1 220px;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:14px}.po-set{margin:0 0 18px;font-size:14px}.po-set summary{cursor:pointer;color:var(--ac);font-weight:600;min-height:32px}.po-set .g{display:grid;gap:8px;margin-top:8px}.po-set input{width:100%;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:14px}.po-set input[type=color]{width:56px;padding:2px}.pilotbar{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:14px;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}.pilotbar a{color:var(--ac);font-weight:700}.gate{position:fixed;inset:0;background:var(--bg);z-index:50;display:grid;place-items:center;padding:24px;text-align:center}.gate[hidden],.pilotbar[hidden]{display:none}.gate div{max-width:420px}.gate h2{font-size:28px;margin-bottom:10px}.gate a{display:inline-block;margin-top:16px;background:var(--ac);color:var(--acx);padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:700}.brandline{font:800 15px var(--hd);letter-spacing:.02em;color:var(--ac);margin:0 0 6px}.ask h2{font-size:21px;margin:0 0 10px}.ask{margin-top:8px}.src .live{color:var(--ac);font-weight:700}
 @media (prefers-reduced-motion:no-preference){.body{animation:in .25s ease-out}@keyframes in{from{opacity:0}to{opacity:1}}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -58,8 +58,9 @@ pre{white-space:pre-wrap;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;ba
 <main>
 <div id="gate" class="gate" hidden></div>
 <div id="pilotbar" class="pilotbar" hidden></div>
+<div class="brandline">ReorderDesk</div>
 <h1>One agent. One working week.</h1>
-<p class="sub" id="subtxt">A demo of a supply chain agent for a Lagos FMCG distributor. It reads stock, flags risk, drafts purchase orders and writes the report. You approve every order.</p>
+<p class="sub" id="subtxt">A demo of ReorderDesk, a supply chain agent for a Lagos FMCG distributor. It reads stock, flags risk, drafts purchase orders and writes the report. You approve every order.</p>
 <div class="bar">
 <button id="next">Run Monday</button>
 <button id="all" class="ghost">Run the full week</button>
@@ -235,13 +236,13 @@ y+=14;doc.setFontSize(9);doc.setTextColor(110,110,110);doc.text("TERMS",M,y);doc
 ["Prices are in Nigerian naira and exclude VAT unless stated.","Please confirm quantity, price and delivery date within 24 hours of receiving this order.","Goods must match the agreed specification. Quote this PO number on all invoices and delivery notes."].forEach(function(t,k){doc.text(t,M,y+6+k*5)});
 y+=32;doc.setDrawColor(120,120,120);doc.line(M,y,M+60,y);doc.line(115,y,175,y);doc.setTextColor(90,90,90);
 doc.text("Authorised by: "+un(P.by),M,y+5);doc.text("Supplier acknowledgement",115,y+5);
-doc.setFontSize(8);doc.text("Generated by Supply Chain Agent. Approved by the buyer on "+dmy(now)+".",M,287)}
+doc.setFontSize(8);doc.text("Generated by ReorderDesk. Approved by the buyer on "+dmy(now)+".",M,287)}
 function makePO(groups){var J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;var doc=new J({unit:"mm",format:"a4"}),P=poSet();groups.forEach(function(g,k){if(k)doc.addPage();drawPO(doc,g[0],g[1],P)});return doc}
 function dl(groups,name,btn){var d=makePO(groups);if(!d){btn.textContent="PDF tool did not load";return}d.save(name)}
 (function(){var m={pco:"co",pad:"ad",pby:"by",pcl:"cl"},P=poSet();Object.keys(m).forEach(function(id){var e=document.getElementById(id);e.value=P[m[id]];e.addEventListener("input",function(){var o={};Object.keys(m).forEach(function(i2){o[m[i2]]=document.getElementById(i2).value});try{localStorage.setItem(PK,JSON.stringify(o))}catch(x){}})})})();
 function fillPO(){var m={pco:"co",pad:"ad",pby:"by",pcl:"cl"},P=poSet();Object.keys(m).forEach(function(id){document.getElementById(id).value=P[m[id]]})}
 function loadCfg(){fetch("/api/config").then(function(r){return r.ok?r.json():{}}).then(function(c){CFG=c||{};fillPO();
-if(CFG.company){document.title="Supply chain agent: "+CFG.company;document.getElementById("subtxt").textContent="Supply chain agent for "+CFG.company+". It reads your stock sheet, flags risk, drafts purchase orders and writes the report. You approve every order."}
+if(CFG.company){document.title="ReorderDesk: "+CFG.company;document.getElementById("subtxt").textContent="ReorderDesk for "+CFG.company+". It reads your stock sheet, flags risk, drafts purchase orders and writes the report. You approve every order."}
 if(CFG.ends){var left=Math.ceil((Date.parse(CFG.ends+"T23:59:59")-Date.now())/864e5),wa="https://wa.me/"+(CFG.whatsapp||"2348188466652")+"?text="+encodeURIComponent("Hi Banky, I'd like to continue after my pilot.");
 if(left<0){var g=document.getElementById("gate");g.innerHTML="<div><h2>Your pilot has ended</h2><p>Thank you for trying it"+(CFG.company?", "+esc(CFG.company):"")+". To keep it running, message me and we will pick up where you left off.</p><a href='"+wa+"'>Message on WhatsApp</a></div>";g.hidden=false;return}
 var pb=document.getElementById("pilotbar");pb.innerHTML="<span>Free pilot: <b>"+left+" day"+(left===1?"":"s")+" left</b></span><a href='"+wa+"'>Keep it after the pilot</a>";pb.hidden=false}
